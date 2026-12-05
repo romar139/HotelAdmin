@@ -9,7 +9,7 @@ namespace HotelAdmin.Infrastructure
 {
     public class DatabaseHelper
     {
-        //строка подключения к локальному файлу бд
+        //подключение к локальному файлу бд
         private static string connectionString = "Data Source=hotel.db;Version=3;";
 
         //создание таблиц и стартовых данных при первом запуске
@@ -53,6 +53,7 @@ namespace HotelAdmin.Infrastructure
                                        TotalPrice REAL,
                                        Status TEXT)";
 
+                //отправляем команлы в sqlite чтобы таблицы появились внутри файла
                 new SQLiteCommand(sqlCategories, conn).ExecuteNonQuery();
                 new SQLiteCommand(sqlRooms, conn).ExecuteNonQuery();
                 new SQLiteCommand(sqlGuests, conn).ExecuteNonQuery();
@@ -74,10 +75,10 @@ namespace HotelAdmin.Infrastructure
                     new SQLiteCommand("INSERT INTO Rooms (RoomNumber, Capacity, Status, RoomCategoryId) VALUES ('301', 3, 'Свободен', 3)", conn).ExecuteNonQuery();
 
                     //гости
-                    new SQLiteCommand("INSERT INTO Guests (FullName, Phone, Passport, VisitsCount) VALUES ('Иванов Иван Иванович', '89991112233', '4510 123456', 3)", conn).ExecuteNonQuery();
-                    new SQLiteCommand("INSERT INTO Guests (FullName, Phone, Passport, VisitsCount) VALUES ('Петрова Анна Сергеевна', '89165554433', '4512 654321', 0)", conn).ExecuteNonQuery();
+                    new SQLiteCommand("INSERT INTO Guests (FullName, Phone, Passport, VisitsCount) VALUES ('Анисенев Максим Алексеевич', '89991112233', '5022 123456', 3)", conn).ExecuteNonQuery();
+                    new SQLiteCommand("INSERT INTO Guests (FullName, Phone, Passport, VisitsCount) VALUES ('Архиреев Егор Ильич', '89165554433', '5025 654321', 0)", conn).ExecuteNonQuery();
 
-                    //одна текущая бронь для занятого 201 номера
+                    //одна текущая бронь 
                     string d1 = DateTime.Today.ToString("yyyy-MM-dd");
                     string d2 = DateTime.Today.AddDays(3).ToString("yyyy-MM-dd");
                     new SQLiteCommand($"INSERT INTO Bookings (RoomId, GuestId, CheckInDate, CheckOutDate, TotalPrice, Status) VALUES (3, 1, '{d1}', '{d2}', 11400, 'Проживает')", conn).ExecuteNonQuery();
@@ -85,7 +86,7 @@ namespace HotelAdmin.Infrastructure
             }
         }
 
-        // ==================== КАТЕГОРИИ ====================
+        //КАТЕГОРИИ
 
         public static List<RoomCategory> GetCategories()
         {
@@ -107,7 +108,7 @@ namespace HotelAdmin.Infrastructure
             return list;
         }
 
-        // ==================== НОМЕРА ====================
+        //НОМЕРА
 
         public static List<Room> GetRooms()
         {
@@ -149,7 +150,7 @@ namespace HotelAdmin.Infrastructure
             }
         }
 
-        // ==================== ГОСТИ ====================
+        //ГОСТИ
 
         public static List<Guest> GetGuests()
         {
@@ -212,7 +213,7 @@ namespace HotelAdmin.Infrastructure
             }
         }
 
-        // ==================== БРОНИРОВАНИЯ ====================
+        //БРОНИРОВАНИЯ
 
         public static List<Booking> GetBookings()
         {
