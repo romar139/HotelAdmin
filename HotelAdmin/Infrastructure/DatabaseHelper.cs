@@ -75,8 +75,20 @@ namespace HotelAdmin.Infrastructure
                     new SQLiteCommand("INSERT INTO Rooms (RoomNumber, Capacity, Status, RoomCategoryId) VALUES ('301', 3, 'Свободен', 3)", conn).ExecuteNonQuery();
 
                     //гости
-                    new SQLiteCommand("INSERT INTO Guests (FullName, Phone, Passport, VisitsCount) VALUES ('Анисенев Максим Алексеевич', '89991112233', '5022 123456', 3)", conn).ExecuteNonQuery();
-                    new SQLiteCommand("INSERT INTO Guests (FullName, Phone, Passport, VisitsCount) VALUES ('Архиреев Егор Ильич', '89165554433', '5025 654321', 0)", conn).ExecuteNonQuery();
+                    new SQLiteCommand("INSERT INTO Guests (FullName, Phone, Passport, VisitsCount) VALUES ('Ковалев Дмитрий Сергеевич', '+79834784522', '5019 482731', 3)", conn).ExecuteNonQuery();
+                    new SQLiteCommand("INSERT INTO Guests (FullName, Phone, Passport, VisitsCount) VALUES ('Соколова Елена Андреевна', '+79136428917', '5017 839104', 6)", conn).ExecuteNonQuery();
+                    new SQLiteCommand("INSERT INTO Guests (FullName, Phone, Passport, VisitsCount) VALUES ('Морозов Артем Владимирович', '+79231947605', '5021 317492', 0)", conn).ExecuteNonQuery();
+                    new SQLiteCommand("INSERT INTO Guests (FullName, Phone, Passport, VisitsCount) VALUES ('Белова Наталья Игоревна', '+79528031469', '4518 674285', 2)", conn).ExecuteNonQuery();
+                    new SQLiteCommand("INSERT INTO Guests (FullName, Phone, Passport, VisitsCount) VALUES ('Громов Алексей Николаевич', '+79609415823', '5416 290518', 8)", conn).ExecuteNonQuery();
+                    new SQLiteCommand("INSERT INTO Guests (FullName, Phone, Passport, VisitsCount) VALUES ('Тихонова Ольга Викторовна', '+79162749038', '4619 741820', 1)", conn).ExecuteNonQuery();
+                    new SQLiteCommand("INSERT INTO Guests (FullName, Phone, Passport, VisitsCount) VALUES ('Зайцев Кирилл Павлович', '+79053816294', '5020 528943', 4)", conn).ExecuteNonQuery();
+                    new SQLiteCommand("INSERT INTO Guests (FullName, Phone, Passport, VisitsCount) VALUES ('Мельникова Дарья Дмитриевна', '+79994172856', '5023 196407', 0)", conn).ExecuteNonQuery();
+                    new SQLiteCommand("INSERT INTO Guests (FullName, Phone, Passport, VisitsCount) VALUES ('Волков Роман Олегович', '+79267350914', '4515 803269', 5)", conn).ExecuteNonQuery();
+                    new SQLiteCommand("INSERT INTO Guests (FullName, Phone, Passport, VisitsCount) VALUES ('Крылова Анна Михайловна', '+79815623480', '4018 395174', 2)", conn).ExecuteNonQuery();
+                    new SQLiteCommand("INSERT INTO Guests (FullName, Phone, Passport, VisitsCount) VALUES ('Федоров Илья Александрович', '+79148290361', '5016 947312', 1)", conn).ExecuteNonQuery();
+                    new SQLiteCommand("INSERT INTO Guests (FullName, Phone, Passport, VisitsCount) VALUES ('Павлова Марина Евгеньевна', '+79532167489', '5022 614829', 7)", conn).ExecuteNonQuery();
+                    new SQLiteCommand("INSERT INTO Guests (FullName, Phone, Passport, VisitsCount) VALUES ('Степанов Никита Юрьевич', '+79036948152', '4520 273618', 0)", conn).ExecuteNonQuery();
+                    new SQLiteCommand("INSERT INTO Guests (FullName, Phone, Passport, VisitsCount) VALUES ('Орлова Виктория Константиновна', '+79294058731', '5018 762940', 3)", conn).ExecuteNonQuery();
 
                     //одна текущая бронь 
                     string d1 = DateTime.Today.ToString("yyyy-MM-dd");
@@ -249,13 +261,14 @@ namespace HotelAdmin.Infrastructure
         }
 
         //проверка свободен ли номер на выбранные даты (формат гггг-мм-дд)
-        public static bool IsRoomFree(int roomId, string checkInDate, string checkOutDate)
+        public static bool IsRoomFree(int roomId, string checkInDate, string checkOutDate, int excludeBookingId = 0)
         {
             using (SQLiteConnection conn = new SQLiteConnection(connectionString))
             {
                 conn.Open();
                 string sql = $@"SELECT COUNT(*) FROM Bookings 
                                 WHERE RoomId = {roomId} 
+                                AND Id != {excludeBookingId}
                                 AND Status != 'Отменена' AND Status != 'Завершена'
                                 AND ('{checkInDate}' < CheckOutDate AND '{checkOutDate}' > CheckInDate)";
                 int count = Convert.ToInt32(new SQLiteCommand(sql, conn).ExecuteScalar());
@@ -272,6 +285,29 @@ namespace HotelAdmin.Infrastructure
                 string price = b.TotalPrice.ToString(CultureInfo.InvariantCulture);
                 string sql = $"INSERT INTO Bookings (RoomId, GuestId, CheckInDate, CheckOutDate, TotalPrice, Status) VALUES ({b.RoomId}, {b.GuestId}, '{b.CheckInDate}', '{b.CheckOutDate}', {price}, '{b.Status}')";
                 new SQLiteCommand(sql, conn).ExecuteNonQuery();
+            }
+        }
+
+        //редактирование бронирования (даты, номер, гость, цена, статус)
+        public static void UpdateBooking(Booking b)
+        {
+            using (SQLiteConnection conn = new SQLiteConnection(connectionString))
+            {
+                conn.Open();
+                //переводим сумму в строку с точкой, чтобы sqlite корректно сохранил число
+                string price = b.TotalPrice.ToString(CultureInfo.InvariantCulture);
+                string sql = $"UPDATE Bookings SET RoomId = {b.RoomId}, GuestId = {b.GuestId}, CheckInDate = '{b.CheckInDate}', CheckOutDate = '{b.CheckOutDate}', TotalPrice = {price}, Status = '{b.Status}' WHERE Id = {b.Id}";
+                new SQLiteCommand(sql, conn).ExecuteNonQuery();
+            }
+        }
+
+        //удаление бронирования из бд
+        public static void DeleteBooking(int bookingId)
+        {
+            using (SQLiteConnection conn = new SQLiteConnection(connectionString))
+            {
+                conn.Open();
+                new SQLiteCommand($"DELETE FROM Bookings WHERE Id = {bookingId}", conn).ExecuteNonQuery();
             }
         }
 

@@ -81,6 +81,7 @@
     <Compile Include="Model\Guest.cs" />
     <Compile Include="Model\Room.cs" />
     <Compile Include="Model\RoomCategory.cs" />
+    <Compile Include="ViewModel\MainViewModel.cs" />
     <Compile Include="Properties\AssemblyInfo.cs">
       <SubType>Code</SubType>
     </Compile>
