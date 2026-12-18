@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Windows;
 using HotelAdmin.Infrastructure;
 using HotelAdmin.Model;
 
@@ -191,6 +190,14 @@ namespace HotelAdmin.ViewModel
             set { guestPassport = value; OnPropertyChanged(); }
         }
 
+        //текст уведомления или ошибки для строки статуса внизу окна
+        private string statusMessage;
+        public string StatusMessage
+        {
+            get { return statusMessage; }
+            set { statusMessage = value; OnPropertyChanged(); }
+        }
+
         //команды для кнопок
         public RelayCommand SendToCleaningCommand { get; set; }
         public RelayCommand FinishCleaningCommand { get; set; }
@@ -207,9 +214,6 @@ namespace HotelAdmin.ViewModel
 
         public MainViewModel()
         {
-            //создаем бд и таблицы, если файла еще нет
-            DatabaseHelper.InitializeDatabase();
-
             Rooms = new ObservableCollection<Room>();
             CleaningRooms = new ObservableCollection<Room>();
             Categories = new ObservableCollection<RoomCategory>();
@@ -227,6 +231,7 @@ namespace HotelAdmin.ViewModel
             guestFullName = "";
             guestPhone = "";
             guestPassport = "";
+            statusMessage = "Готово к работе.";
 
             //связываем команды с методами
             SendToCleaningCommand = new RelayCommand(SendToCleaning, obj => SelectedRoom != null);
@@ -310,17 +315,19 @@ namespace HotelAdmin.ViewModel
             }
             if (SelectedRoom.Status == "Уборка")
             {
-                MessageBox.Show("Этот номер уже находится в очереди на уборку.");
+                StatusMessage = "Этот номер уже находится в очереди на уборку.";
                 return;
             }
             if (SelectedRoom.Status == "Занят")
             {
-                MessageBox.Show("Нельзя отправить занятый номер на уборку. Сначала выселите гостя.");
+                StatusMessage = "Нельзя отправить занятый номер на уборку. Сначала выселите гостя.";
                 return;
             }
 
+            string roomNumber = SelectedRoom.RoomNumber;
             DatabaseHelper.UpdateRoomStatus(SelectedRoom.Id, "Уборка");
             LoadData();
+            StatusMessage = "Номер №" + roomNumber + " отправлен в очередь на уборку.";
         }
 
         //завершение уборки и возврат номера в статус свободен
@@ -331,9 +338,11 @@ namespace HotelAdmin.ViewModel
                 return;
             }
 
+            string roomNumber = SelectedCleaningRoom.RoomNumber;
             DatabaseHelper.UpdateRoomStatus(SelectedCleaningRoom.Id, "Свободен");
             SelectedCleaningRoom = null;
             LoadData();
+            StatusMessage = "Уборка номера №" + roomNumber + " завершена.";
         }
 
         //подстановка данных выбранной брони в поля формы
@@ -409,12 +418,12 @@ namespace HotelAdmin.ViewModel
         {
             if (BookingGuest == null || BookingRoom == null)
             {
-                MessageBox.Show("Выберите гостя и номер для бронирования.");
+                StatusMessage = "Выберите гостя и номер для бронирования.";
                 return;
             }
             if (CheckOutDate.Date <= CheckInDate.Date)
             {
-                MessageBox.Show("Дата выезда должна быть позже даты заезда!");
+                StatusMessage = "Дата выезда должна быть позже даты заезда!";
                 return;
             }
 
@@ -424,7 +433,7 @@ namespace HotelAdmin.ViewModel
             //проверяем свободен ли номер на выбранные даты
             if (!DatabaseHelper.IsRoomFree(BookingRoom.Id, inStr, outStr))
             {
-                MessageBox.Show("Номер №" + BookingRoom.RoomNumber + " уже занят на выбранные даты! Бронирование запрещено.");
+                StatusMessage = "Номер №" + BookingRoom.RoomNumber + " уже занят на выбранные даты! Бронирование запрещено.";
                 return;
             }
 
@@ -441,7 +450,7 @@ namespace HotelAdmin.ViewModel
             DatabaseHelper.AddBooking(b);
             LoadData();
             ClearBookingForm();
-            MessageBox.Show("Бронирование успешно создано!");
+            StatusMessage = "Бронирование успешно создано!";
         }
 
         //сохранение изменений выбранной брони
@@ -453,12 +462,12 @@ namespace HotelAdmin.ViewModel
             }
             if (BookingGuest == null || BookingRoom == null)
             {
-                MessageBox.Show("Выберите гостя и номер.");
+                StatusMessage = "Выберите гостя и номер.";
                 return;
             }
             if (CheckOutDate.Date <= CheckInDate.Date)
             {
-                MessageBox.Show("Дата выезда должна быть позже даты заезда!");
+                StatusMessage = "Дата выезда должна быть позже даты заезда!";
                 return;
             }
 
@@ -475,7 +484,7 @@ namespace HotelAdmin.ViewModel
             {
                 if (!DatabaseHelper.IsRoomFree(BookingRoom.Id, inStr, outStr, SelectedBooking.Id))
                 {
-                    MessageBox.Show("Номер №" + BookingRoom.RoomNumber + " занят на выбранные даты!");
+                    StatusMessage = "Номер №" + BookingRoom.RoomNumber + " занят на выбранные даты!";
                     return;
                 }
             }
@@ -494,7 +503,7 @@ namespace HotelAdmin.ViewModel
             DatabaseHelper.UpdateBooking(b);
             LoadData();
             ClearBookingForm();
-            MessageBox.Show("Изменения брони сохранены!");
+            StatusMessage = "Изменения брони сохранены!";
         }
 
         //удаление выбранной брони
@@ -505,19 +514,16 @@ namespace HotelAdmin.ViewModel
                 return;
             }
 
-            MessageBoxResult res = MessageBox.Show("Удалить выбранную бронь?", "Подтверждение", MessageBoxButton.YesNo);
-            if (res == MessageBoxResult.Yes)
+            //если гость проживал по этой брони, освобождаем номер
+            if (SelectedBooking.Status == "Проживает")
             {
-                //если гость проживал по этой брони, освобождаем номер
-                if (SelectedBooking.Status == "Проживает")
-                {
-                    DatabaseHelper.UpdateRoomStatus(SelectedBooking.RoomId, "Свободен");
-                }
-
-                DatabaseHelper.DeleteBooking(SelectedBooking.Id);
-                LoadData();
-                ClearBookingForm();
+                DatabaseHelper.UpdateRoomStatus(SelectedBooking.RoomId, "Свободен");
             }
+
+            DatabaseHelper.DeleteBooking(SelectedBooking.Id);
+            LoadData();
+            ClearBookingForm();
+            StatusMessage = "Бронь удалена.";
         }
 
         //сброс полей формы бронирования
@@ -541,7 +547,7 @@ namespace HotelAdmin.ViewModel
             }
             if (SelectedBooking.Status != "Активна")
             {
-                MessageBox.Show("Заселить можно только бронь со статусом «Активна»!");
+                StatusMessage = "Заселить можно только бронь со статусом «Активна»!";
                 return;
             }
 
@@ -552,12 +558,12 @@ namespace HotelAdmin.ViewModel
                 {
                     if (r.Status == "Уборка")
                     {
-                        MessageBox.Show("Номер №" + r.RoomNumber + " сейчас на уборке! Сначала завершите уборку.");
+                        StatusMessage = "Номер №" + r.RoomNumber + " сейчас на уборке! Сначала завершите уборку.";
                         return;
                     }
                     if (r.Status == "Занят")
                     {
-                        MessageBox.Show("Номер №" + r.RoomNumber + " сейчас занят!");
+                        StatusMessage = "Номер №" + r.RoomNumber + " сейчас занят!";
                         return;
                     }
                     break;
@@ -568,7 +574,7 @@ namespace HotelAdmin.ViewModel
             DatabaseHelper.UpdateRoomStatus(SelectedBooking.RoomId, "Занят");
             LoadData();
             ClearBookingForm();
-            MessageBox.Show("Гость заселен!");
+            StatusMessage = "Гость заселен!";
         }
 
         //выселение гостя, отправка номера на уборку и увеличение визитов гостя
@@ -580,7 +586,7 @@ namespace HotelAdmin.ViewModel
             }
             if (SelectedBooking.Status != "Проживает")
             {
-                MessageBox.Show("Выселить можно только проживающего гостя!");
+                StatusMessage = "Выселить можно только проживающего гостя!";
                 return;
             }
 
@@ -589,7 +595,7 @@ namespace HotelAdmin.ViewModel
             DatabaseHelper.IncrementGuestVisits(SelectedBooking.GuestId);
             LoadData();
             ClearBookingForm();
-            MessageBox.Show("Гость выселен! Номер отправлен на уборку, визит добавлен в программу лояльности.");
+            StatusMessage = "Гость выселен! Номер отправлен на уборку, визит добавлен в программу лояльности.";
         }
 
         //добавление нового гостя
@@ -597,7 +603,7 @@ namespace HotelAdmin.ViewModel
         {
             if (string.IsNullOrWhiteSpace(GuestFullName))
             {
-                MessageBox.Show("Введите ФИО гостя!");
+                StatusMessage = "Введите ФИО гостя!";
                 return;
             }
 
@@ -610,7 +616,7 @@ namespace HotelAdmin.ViewModel
             DatabaseHelper.AddGuest(g);
             LoadData();
             ClearGuestForm();
-            MessageBox.Show("Гость добавлен!");
+            StatusMessage = "Гость добавлен!";
         }
 
         //редактирование выбранного гостя
@@ -622,7 +628,7 @@ namespace HotelAdmin.ViewModel
             }
             if (string.IsNullOrWhiteSpace(GuestFullName))
             {
-                MessageBox.Show("Введите ФИО гостя!");
+                StatusMessage = "Введите ФИО гостя!";
                 return;
             }
 
@@ -636,7 +642,7 @@ namespace HotelAdmin.ViewModel
             DatabaseHelper.UpdateGuest(g);
             LoadData();
             ClearGuestForm();
-            MessageBox.Show("Данные гостя обновлены!");
+            StatusMessage = "Данные гостя обновлены!";
         }
 
         //удаление выбранного гостя
@@ -652,18 +658,15 @@ namespace HotelAdmin.ViewModel
             {
                 if (b.GuestId == SelectedGuest.Id)
                 {
-                    MessageBox.Show("Нельзя удалить гостя, у которого есть бронирования!");
+                    StatusMessage = "Нельзя удалить гостя, у которого есть бронирования!";
                     return;
                 }
             }
 
-            MessageBoxResult res = MessageBox.Show("Удалить гостя " + SelectedGuest.FullName + "?", "Подтверждение", MessageBoxButton.YesNo);
-            if (res == MessageBoxResult.Yes)
-            {
-                DatabaseHelper.DeleteGuest(SelectedGuest.Id);
-                LoadData();
-                ClearGuestForm();
-            }
+            DatabaseHelper.DeleteGuest(SelectedGuest.Id);
+            LoadData();
+            ClearGuestForm();
+            StatusMessage = "Гость удален.";
         }
 
         //сброс полей формы гостя

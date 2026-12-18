@@ -4,7 +4,12 @@
         Title="Администратор отеля" Height="680" Width="1050"
         WindowStartupLocation="CenterScreen">
     <Grid Margin="10">
-        <TabControl>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <TabControl Grid.Row="0">
             <!-- вкладка 1: номера и уборка -->
             <TabItem Header="Номера и уборка">
                 <Grid Margin="10">
@@ -371,5 +376,16 @@
                 </Grid>
             </TabItem>
         </TabControl>
+
+        <!-- строка статуса внизу окна -->
+        <Border Grid.Row="1"
+                Background="#F5F5F5"
+                BorderBrush="#CCCCCC"
+                BorderThickness="1"
+                CornerRadius="3"
+                Padding="10,6"
+                Margin="0,8,0,0">
+            <TextBlock Text="{Binding StatusMessage}" FontWeight="SemiBold"/>
+        </Border>
     </Grid>
 </Window>
